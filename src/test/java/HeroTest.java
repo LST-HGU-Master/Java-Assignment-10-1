@@ -4,17 +4,18 @@ import java.io.*;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.AfterEach;
+
 /**
- * @version (20220624)
- * @version (20261201) revised for lifecycle management, safe string comparison, and strict output validation
- */
+ * 課題 10-1 (改訂版) Hero クラス単体テスト
+ * 
+ * @version (20261202)
+ **/
 public class HeroTest {
     private PrintStream originalOut;
     private ByteArrayOutputStream bos;
 
     @BeforeEach
     void before() {
-        // 標準出力（System.out）のバックアップとリダイレクト
         originalOut = System.out;
         bos = new ByteArrayOutputStream();
         System.setOut(new PrintStream(bos));
@@ -22,67 +23,69 @@ public class HeroTest {
 
     @AfterEach
     void after() {
-        // 標準出力の復元
         System.setOut(originalOut);
     }
 
+    /**
+     * Character クラスの継承およびフィールド重複定義（隠蔽）がないかの検証
+     */
     @Test
-    public void testExtendCharacter()
-    {
-        // action
-        Hero h = new Hero("太郎", 100);
+    public void testExtendCharacter() {
+        Hero h = new Hero("ソウタ", 100);
 
-        // assertion
-        assertTrue(h instanceof Character,"HeroクラスはCharacterを継承していません!");
-        
+        assertTrue(h instanceof Character, "HeroクラスはCharacterを継承していません!");
+
         Field[] fields = h.getClass().getDeclaredFields();
         for (Field fld : fields) {
             if ("name".equals(fld.getName()) && fld.getType() == String.class) {
-                fail("Heroクラスで「String name;」を宣言してはいけません!（理由がわからない場合は教員に相談しましょう）");
+                fail("Heroクラスで「String name;」を宣言してはいけません!（親クラスCharacterのフィールドを継承してください）");
             }
             if ("hp".equals(fld.getName()) && fld.getType() == int.class) {
-                fail("Heroクラスで「int hp;」を宣言してはいけません!（理由がわからない場合は教員に相談しましょう）");
+                fail("Heroクラスで「int hp;」を宣言してはいけません!（親クラスCharacterのフィールドを継承してください）");
             }
         }
     }
 
+    /**
+     * コンストラクタ Hero(String, int) による初期化の検証
+     */
     @Test
-    public void testConstructor()
-    {
-        // action
-        Hero h = new Hero("太郎", 148);
+    public void testConstructor() {
+        Hero h = new Hero("ソウタ", 148);
 
-        // assertion
-        assertEquals("太郎", h.name,"Heroクラスのコンストラクタでnameの初期化が不正です!");
-        assertEquals(148, h.hp,"Heroクラスのコンストラクタでhpの初期化が不正です!");
+        assertEquals("ソウタ", h.name, "Heroクラスのコンストラクタでnameの初期化が不正です!");
+        assertEquals(148, h.hp, "Heroクラスのコンストラクタでhpの初期化が不正です!");
     }
 
+    /**
+     * Hero.attack(Slime) によるダメージ処理（7ダメージ）および出力メッセージの検証
+     */
     @Test
-    public void testAttack()
-    {
-        // action
-        Hero h = new Hero("二郎", 148);
-        Slime m = new Slime('A');
+    public void testAttack() {
+        Hero h = new Hero("レン", 120);
+        Slime m = new Slime('C');
+        int initialSlimeHp = m.hp;
+
         h.attack(m);
 
-        // 1. ダメージ計算の検証（Slimeの初期HP 18 から 5 減算されて 13 になるか）
-        assertEquals(13, m.hp, "Hero.attack() の hp 処理（5ダメージ）が不正です!");
+        // 1. ダメージ計算の検証（SlimeのHPが 7 減少しているか）
+        assertEquals(initialSlimeHp - 7, m.hp, "Hero.attack() の hp 処理（7ダメージ）が不正です!");
 
         String rawOutput = bos.toString().replace("\r\n", "\n");
 
-        // 2. 末尾改行のチェック (print ではなく println の使用を強制)
+        // 2. 末尾改行のチェック
         assertTrue(rawOutput.endsWith("\n"),
             "Hero.attack() の出力末尾に改行がありません! print ではなく println を使用しているか確認してください。"
         );
 
-        // 3. 行数・余分な改行のチェック (全2行出力 + 末尾改行1個 = 要素数3)
+        // 3. 行数チェック (全2行 + 末尾改行 = 要素数3)
         String[] prints = rawOutput.split("\n", -1);
         assertEquals(3, prints.length,
             "Hero.attack() の出力行数が不正です!（全2行の出力になっているか、不要な改行が入っていないか確認してください）"
         );
 
         // 4. 各行のメッセージ検証
-        assertEquals("勇者二郎は攻撃した！", prints[0], "1行目の出力メッセージが正しくありません!");
-        assertEquals("敵に5ポイントのダメージをあたえた！", prints[1], "2行目の出力メッセージが正しくありません!");
-    }       
+        assertEquals("勇者レンの攻撃！", prints[0], "1行目の出力メッセージが正しくありません!");
+        assertEquals("スライムCに7ポイントのダメージをあたえた！", prints[1], "2行目の出力メッセージが正しくありません!");
+    }
 }
